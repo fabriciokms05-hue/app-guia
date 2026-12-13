@@ -1,0 +1,22 @@
+<resources>
+    <string name="app_name">FS Digital</string>
+    <string name="brand_full_name">FS Diagnóstico</string>
+    <string name="brand_tagline">Diagnóstico Automotivo de Precisão</string>
+    <string name="login_welcome_title">Bem-vindo à FS Digital</string>
+    <string name="login_welcome_subtitle">Acompanhe diagnósticos, ordens de serviço, histórico veicular e agendamentos em tempo real.</string>
+    <string name="action_sign_in_google">Entrar com Google</string>
+    <string name="action_sign_out">Sair da conta</string>
+    <string name="role_workshop_panel">Painel da Oficina</string>
+    <string name="role_customer_area">Área do Cliente</string>
+    <string name="nav_dashboard">Painel</string>
+    <string name="nav_orders">Ordens</string>
+    <string name="nav_vehicles">Veículos</string>
+    <string name="nav_appointments">Agenda</string>
+    <string name="nav_clients">Clientes</string>
+    <string name="nav_profile">Perfil</string>
+    <string name="action_retry">Tentar novamente</string>
+    <string name="action_save">Salvar</string>
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_export_pdf">Gerar PDF</string>
+    <string name="error_generic_loading">Não foi possível carregar os dados.</string>
+</resources>

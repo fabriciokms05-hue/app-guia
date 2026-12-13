@@ -1,0 +1,6 @@
+{
+  "name": "FS Digital",
+  "description": "Aplicativo oficial da FS Diagnóstico para gestão de ordens de serviço automotivo, veículos, diagnósticos e acompanhamento do cliente.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

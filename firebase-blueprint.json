@@ -1,0 +1,126 @@
+{
+  "entities": {
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Authorized workshop administrator identity document.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the admin." },
+        "email": { "type": "string", "format": "email", "description": "Admin email address." },
+        "displayName": { "type": "string", "description": "Admin display name." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["userId", "email", "displayName", "createdAt", "updatedAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile (customer or workshop admin).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID." },
+        "displayName": { "type": "string", "description": "Full name of customer or technician." },
+        "email": { "type": "string", "format": "email", "description": "Account email." },
+        "phone": { "type": "string", "description": "Contact phone or WhatsApp." },
+        "documentNumber": { "type": "string", "description": "Optional CPF or CNPJ." },
+        "role": { "type": "string", "enum": ["customer", "admin"], "description": "Access role." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["userId", "displayName", "email", "role", "createdAt", "updatedAt"]
+    },
+    "Vehicle": {
+      "title": "Vehicle",
+      "description": "Customer vehicle registered for automotive diagnostics.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "ownerName": { "type": "string", "description": "Owner display name." },
+        "plate": { "type": "string", "description": "Vehicle license plate." },
+        "brand": { "type": "string", "description": "Vehicle manufacturer." },
+        "model": { "type": "string", "description": "Vehicle model." },
+        "year": { "type": "integer", "description": "Model year (1900-2100)." },
+        "fuelType": { "type": "string", "enum": ["Flex", "Gasolina", "Etanol", "Diesel", "Híbrido", "Elétrico"] },
+        "engine": { "type": "string", "description": "Engine specification." },
+        "mileageKm": { "type": "integer", "description": "Current odometer in km." },
+        "vin": { "type": "string", "description": "Optional chassis/VIN code." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["ownerUid", "ownerName", "plate", "brand", "model", "year", "fuelType", "mileageKm", "createdAt", "updatedAt"]
+    },
+    "ServiceOrder": {
+      "title": "ServiceOrder",
+      "description": "Workshop diagnostic service order with telemetry, DTC codes, and estimate approval.",
+      "type": "object",
+      "properties": {
+        "orderNumber": { "type": "string", "description": "Human-readable OS code." },
+        "customerUid": { "type": "string", "description": "Customer Firebase Auth UID." },
+        "customerName": { "type": "string", "description": "Customer name." },
+        "customerPhone": { "type": "string", "description": "Customer phone." },
+        "vehicleId": { "type": "string", "description": "Referenced vehicle document ID." },
+        "vehicleLabel": { "type": "string", "description": "Summary label of the vehicle." },
+        "mileageKm": { "type": "integer", "description": "Mileage at check-in." },
+        "status": {
+          "type": "string",
+          "enum": ["AGUARDANDO", "DIAGNOSTICO", "ORCAMENTO", "APROVADO", "EXECUCAO", "CONCLUIDO", "ENTREGUE"]
+        },
+        "complaint": { "type": "string", "description": "Customer reported symptoms." },
+        "dtcCodes": { "type": "array", "description": "OBD-II diagnostic trouble codes (max 20)." },
+        "batteryVoltage": { "type": "string", "description": "Measured battery voltage." },
+        "fuelPressure": { "type": "string", "description": "Measured fuel rail pressure." },
+        "technicalFindings": { "type": "string", "description": "Detailed diagnostic findings." },
+        "recommendedServices": { "type": "string", "description": "Recommended repairs and parts." },
+        "estimatedTotalCents": { "type": "integer", "description": "Estimated quote in BRL cents." },
+        "customerApproval": { "type": "string", "enum": ["PENDENTE", "APROVADO", "RECUSADO"] },
+        "technicianName": { "type": "string", "description": "Assigned diagnostic technician." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["orderNumber", "customerUid", "customerName", "vehicleId", "vehicleLabel", "mileageKm", "status", "complaint", "dtcCodes", "estimatedTotalCents", "customerApproval", "createdAt", "updatedAt"]
+    },
+    "Appointment": {
+      "title": "Appointment",
+      "description": "Scheduled diagnostic visit requested by customer and managed by workshop.",
+      "type": "object",
+      "properties": {
+        "customerUid": { "type": "string", "description": "Customer Firebase Auth UID." },
+        "customerName": { "type": "string", "description": "Customer name." },
+        "customerPhone": { "type": "string", "description": "Customer phone." },
+        "vehicleId": { "type": "string", "description": "Referenced vehicle document ID." },
+        "vehicleLabel": { "type": "string", "description": "Summary label of the vehicle." },
+        "preferredDate": { "type": "string", "description": "Preferred date string." },
+        "preferredTime": { "type": "string", "description": "Preferred time slot." },
+        "serviceType": { "type": "string", "description": "Requested diagnostic service category." },
+        "notes": { "type": "string", "description": "Customer notes and symptoms." },
+        "status": { "type": "string", "enum": ["SOLICITADO", "CONFIRMADO", "CONCLUIDO", "CANCELADO"] },
+        "workshopNotes": { "type": "string", "description": "Workshop confirmation or scheduling notes." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["customerUid", "customerName", "vehicleId", "vehicleLabel", "preferredDate", "preferredTime", "serviceType", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Workshop administrator allowlist documents."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profiles keyed by Firebase Auth UID."
+    },
+    "/vehicles/{vehicleId}": {
+      "schema": { "$ref": "#/entities/Vehicle" },
+      "description": "Vehicles owned by customers and serviced by the workshop."
+    },
+    "/service_orders/{orderId}": {
+      "schema": { "$ref": "#/entities/ServiceOrder" },
+      "description": "Automotive diagnostic service orders."
+    },
+    "/appointments/{appointmentId}": {
+      "schema": { "$ref": "#/entities/Appointment" },
+      "description": "Workshop diagnostic appointments."
+    }
+  }
+}

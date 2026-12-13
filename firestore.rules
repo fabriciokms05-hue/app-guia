@@ -1,0 +1,235 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn() &&
+             ('email' in request.auth.token) &&
+             ('email_verified' in request.auth.token) &&
+             request.auth.token.email == 'fabriciokms05@gmail.com' &&
+             request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() ||
+             (isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    // --- Validation Helpers ---
+    function isValidAdmin(data) {
+      return data.userId is string && isValidId(data.userId) &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && isValidId(data.userId) &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+             data.email is string && data.email.size() <= 160 &&
+             (!('phone' in data) || (data.phone is string && data.phone.size() <= 30)) &&
+             (!('documentNumber' in data) || (data.documentNumber is string && data.documentNumber.size() <= 30)) &&
+             data.role is string && data.role in ['customer', 'admin'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidVehicle(data) {
+      return data.ownerUid is string && isValidId(data.ownerUid) &&
+             data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 100 &&
+             data.plate is string && data.plate.size() >= 3 && data.plate.size() <= 15 &&
+             data.brand is string && data.brand.size() >= 1 && data.brand.size() <= 50 &&
+             data.model is string && data.model.size() >= 1 && data.model.size() <= 60 &&
+             data.year is int && data.year >= 1900 && data.year <= 2100 &&
+             data.fuelType is string && data.fuelType in ['Flex', 'Gasolina', 'Etanol', 'Diesel', 'Híbrido', 'Elétrico'] &&
+             (!('engine' in data) || (data.engine is string && data.engine.size() <= 60)) &&
+             data.mileageKm is int && data.mileageKm >= 0 && data.mileageKm <= 2000000 &&
+             (!('vin' in data) || (data.vin is string && data.vin.size() <= 30)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidServiceOrder(data) {
+      return data.orderNumber is string && data.orderNumber.size() >= 3 && data.orderNumber.size() <= 30 &&
+             data.customerUid is string && isValidId(data.customerUid) &&
+             data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 100 &&
+             (!('customerPhone' in data) || (data.customerPhone is string && data.customerPhone.size() <= 30)) &&
+             data.vehicleId is string && isValidId(data.vehicleId) &&
+             data.vehicleLabel is string && data.vehicleLabel.size() >= 1 && data.vehicleLabel.size() <= 120 &&
+             data.mileageKm is int && data.mileageKm >= 0 && data.mileageKm <= 2000000 &&
+             data.status is string && data.status in ['AGUARDANDO', 'DIAGNOSTICO', 'ORCAMENTO', 'APROVADO', 'EXECUCAO', 'CONCLUIDO', 'ENTREGUE'] &&
+             data.complaint is string && data.complaint.size() >= 1 && data.complaint.size() <= 1000 &&
+             data.dtcCodes is list && data.dtcCodes.size() <= 20 && (data.dtcCodes.size() == 0 || data.dtcCodes[0] is string) &&
+             (!('batteryVoltage' in data) || (data.batteryVoltage is string && data.batteryVoltage.size() <= 30)) &&
+             (!('fuelPressure' in data) || (data.fuelPressure is string && data.fuelPressure.size() <= 30)) &&
+             (!('technicalFindings' in data) || (data.technicalFindings is string && data.technicalFindings.size() <= 3000)) &&
+             (!('recommendedServices' in data) || (data.recommendedServices is string && data.recommendedServices.size() <= 2000)) &&
+             data.estimatedTotalCents is int && data.estimatedTotalCents >= 0 && data.estimatedTotalCents <= 100000000 &&
+             data.customerApproval is string && data.customerApproval in ['PENDENTE', 'APROVADO', 'RECUSADO'] &&
+             (!('technicianName' in data) || (data.technicianName is string && data.technicianName.size() <= 80)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAppointment(data) {
+      return data.customerUid is string && isValidId(data.customerUid) &&
+             data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 100 &&
+             (!('customerPhone' in data) || (data.customerPhone is string && data.customerPhone.size() <= 30)) &&
+             data.vehicleId is string && isValidId(data.vehicleId) &&
+             data.vehicleLabel is string && data.vehicleLabel.size() >= 1 && data.vehicleLabel.size() <= 120 &&
+             data.preferredDate is string && data.preferredDate.size() >= 1 && data.preferredDate.size() <= 30 &&
+             data.preferredTime is string && data.preferredTime.size() >= 1 && data.preferredTime.size() <= 20 &&
+             data.serviceType is string && data.serviceType.size() >= 1 && data.serviceType.size() <= 80 &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000)) &&
+             data.status is string && data.status in ['SOLICITADO', 'CONFIRMADO', 'CONCLUIDO', 'CANCELADO'] &&
+             (!('workshopNotes' in data) || (data.workshopNotes is string && data.workshopNotes.size() <= 500)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // --- Collection Rules ---
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && (isOwner(adminUid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+                       isValidId(adminUid) &&
+                       incoming().userId == adminUid &&
+                       incoming().keys().hasAll(['userId', 'email', 'displayName', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'email', 'displayName', 'createdAt', 'updatedAt']) &&
+                       isValidAdmin(incoming());
+      allow update: if isAdmin() &&
+                       isValidId(adminUid) &&
+                       isValidAdmin(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(adminUid);
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == userId &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'email', 'role', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'phone', 'documentNumber', 'role', 'createdAt', 'updatedAt']) &&
+                       (isAdmin() || (isOwner(userId) && incoming().role == 'customer'));
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'phone', 'documentNumber', 'role', 'updatedAt'])) ||
+                         (isOwner(userId) && incoming().role == existing().role && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'phone', 'documentNumber', 'updatedAt']))
+                       );
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    match /vehicles/{vehicleId} {
+      allow get: if isSignedIn() && isValidId(vehicleId) && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerUid == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() &&
+                       isValidId(vehicleId) &&
+                       isValidVehicle(incoming()) &&
+                       incoming().keys().hasAll(['ownerUid', 'ownerName', 'plate', 'brand', 'model', 'year', 'fuelType', 'mileageKm', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['ownerUid', 'ownerName', 'plate', 'brand', 'model', 'year', 'fuelType', 'engine', 'mileageKm', 'vin', 'createdAt', 'updatedAt']) &&
+                       (isAdmin() || incoming().ownerUid == request.auth.uid);
+      allow update: if isSignedIn() &&
+                       isValidId(vehicleId) &&
+                       isValidVehicle(incoming()) &&
+                       incoming().ownerUid == existing().ownerUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         isAdmin() ||
+                         (existing().ownerUid == request.auth.uid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['ownerName', 'plate', 'brand', 'model', 'year', 'fuelType', 'engine', 'mileageKm', 'vin', 'updatedAt']))
+                       );
+      allow delete: if isSignedIn() && isValidId(vehicleId) && (existing().ownerUid == request.auth.uid || isAdmin());
+    }
+
+    match /service_orders/{orderId} {
+      allow get: if isSignedIn() && isValidId(orderId) && (existing().customerUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.customerUid == request.auth.uid || isAdmin());
+      allow create: if isAdmin() &&
+                       isValidId(orderId) &&
+                       isValidServiceOrder(incoming()) &&
+                       incoming().keys().hasAll(['orderNumber', 'customerUid', 'customerName', 'vehicleId', 'vehicleLabel', 'mileageKm', 'status', 'complaint', 'dtcCodes', 'estimatedTotalCents', 'customerApproval', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['orderNumber', 'customerUid', 'customerName', 'customerPhone', 'vehicleId', 'vehicleLabel', 'mileageKm', 'status', 'complaint', 'dtcCodes', 'batteryVoltage', 'fuelPressure', 'technicalFindings', 'recommendedServices', 'estimatedTotalCents', 'customerApproval', 'technicianName', 'createdAt', 'updatedAt']) &&
+                       exists(/databases/$(database)/documents/vehicles/$(incoming().vehicleId));
+      allow update: if isSignedIn() &&
+                       isValidId(orderId) &&
+                       isValidServiceOrder(incoming()) &&
+                       incoming().orderNumber == existing().orderNumber &&
+                       incoming().customerUid == existing().customerUid &&
+                       incoming().vehicleId == existing().vehicleId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['customerName', 'customerPhone', 'vehicleLabel', 'mileageKm', 'status', 'complaint', 'dtcCodes', 'batteryVoltage', 'fuelPressure', 'technicalFindings', 'recommendedServices', 'estimatedTotalCents', 'customerApproval', 'technicianName', 'updatedAt'])) ||
+                         (existing().customerUid == request.auth.uid &&
+                          existing().status == 'ORCAMENTO' &&
+                          incoming().customerApproval in ['APROVADO', 'RECUSADO'] &&
+                          ((incoming().customerApproval == 'APROVADO' && incoming().status == 'APROVADO') ||
+                           (incoming().customerApproval == 'RECUSADO' && incoming().status == 'ORCAMENTO')) &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['customerApproval', 'status', 'updatedAt']))
+                       );
+      allow delete: if isAdmin() && isValidId(orderId);
+    }
+
+    match /appointments/{appointmentId} {
+      allow get: if isSignedIn() && isValidId(appointmentId) && (existing().customerUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.customerUid == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() &&
+                       isValidId(appointmentId) &&
+                       isValidAppointment(incoming()) &&
+                       incoming().keys().hasAll(['customerUid', 'customerName', 'vehicleId', 'vehicleLabel', 'preferredDate', 'preferredTime', 'serviceType', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['customerUid', 'customerName', 'customerPhone', 'vehicleId', 'vehicleLabel', 'preferredDate', 'preferredTime', 'serviceType', 'notes', 'status', 'workshopNotes', 'createdAt', 'updatedAt']) &&
+                       exists(/databases/$(database)/documents/vehicles/$(incoming().vehicleId)) &&
+                       (isAdmin() || (incoming().customerUid == request.auth.uid && incoming().status == 'SOLICITADO'));
+      allow update: if isSignedIn() &&
+                       isValidId(appointmentId) &&
+                       isValidAppointment(incoming()) &&
+                       incoming().customerUid == existing().customerUid &&
+                       incoming().vehicleId == existing().vehicleId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'preferredDate', 'preferredTime', 'workshopNotes', 'serviceType', 'notes', 'updatedAt'])) ||
+                         (existing().customerUid == request.auth.uid &&
+                          existing().status in ['SOLICITADO', 'CONFIRMADO'] &&
+                          incoming().status == 'CANCELADO' &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+                       );
+      allow delete: if isAdmin() && isValidId(appointmentId);
+    }
+  }
+}
